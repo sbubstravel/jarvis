@@ -1,5 +1,8 @@
 import { useEffect, useState } from 'react';
 import {
+
+/** Sohbet edemeyen modeller (güvenlik/sınıflandırma, ses, gömme): sohbet ve görüntü listesinde gösterilmez. Sunucudaki SOHBET_DISI ile aynı. */
+const SOHBET_DISI = /guard|classif|moderation|embed|rerank|whisper|tts|transcribe|orpheus|playai|distil/i;
   type BeyinDurumu, type BeyinTestSonucu, type Rol, type SaglayiciBilgi,
   demoBeyin, getBeyin, resetBeyin, saveBeyin, testBeyin,
 } from '../lib/api';
@@ -146,7 +149,7 @@ export function BeyinKurulum({ ilk, onClose, flash }: { ilk: boolean; onClose: (
                     <span>{ROL_AD[r]}</span>
                     {test.modeller.length ? (
                       <select value={modeller[r] ?? ''} onChange={e => setModeller(m => ({ ...m, [r]: e.target.value }))}>
-                        {[...new Set([modeller[r] ?? '', ...test.modeller])].filter(Boolean).map(m => <option key={m} value={m}>{m}</option>)}
+                        {[...new Set([modeller[r] ?? '', ...test.modeller.filter(m => r === 'stt' || r === 'tts' || !SOHBET_DISI.test(m))])].filter(Boolean).map(m => <option key={m} value={m}>{m}</option>)}
                       </select>
                     ) : <input value={modeller[r] ?? ''} onChange={e => setModeller(m => ({ ...m, [r]: e.target.value }))} spellCheck={false} />}
                   </label>

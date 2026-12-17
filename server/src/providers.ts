@@ -133,11 +133,18 @@ export function modelSec(s: Saglayici, rol: Rol, liste: string[]): string | unde
   // Sohbet/görüntü için deneme, hafif ve ses türevleri elenir; ses rollerinde kalıp zaten ses modelini adlandırır
   const sesRolu = rol === 'stt' || rol === 'tts';
   for (const re of s.tercih[rol] ?? []) {
-    const uyan = liste.filter(m => re.test(m) && (sesRolu || !/preview|exp|lite|nano|audio|realtime|search|tts|transcribe/i.test(m))).sort(yeni);
+    const uyan = liste.filter(m => re.test(m) && (sesRolu || (!/preview|exp|lite|nano|audio|realtime|search|tts|transcribe/i.test(m) && !SOHBET_DISI.test(m)))).sort(yeni);
     if (uyan.length) return uyan[0];
   }
   return s.varsayilan[rol];
 }
+
+/**
+ * Sohbet edemeyen modeller: güvenlik/sınıflandırma (Groq'taki llama-guard, prompt-guard, gpt-oss-safeguard
+ * "text classification models do not support streaming" der), ses, gömme, moderasyon. Sohbet ve görüntü
+ * rolünde hem otomatik seçimden hem kurulum ekranındaki listeden çıkarılır.
+ */
+export const SOHBET_DISI = /guard|classif|moderation|embed|rerank|whisper|tts|transcribe|orpheus|playai|distil/i;
 
 /** /models cevabından model kimlikleri (Gemini "models/gemini-…" yazar: önek atılır) */
 export const modelKimlikleri = (j: unknown): string[] => {

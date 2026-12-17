@@ -18,7 +18,7 @@ const surum = (m: string) => (m.match(/\d+(?:\.\d+)?/g) ?? []).map(Number).filte
 const yeni = (a: string, b: string) => { const x = surum(a), y = surum(b); for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] ?? 0) - (y[i] ?? 0); if (d) return d; } return b.length - a.length; };
 
 /** Sohbete uygun olmayanlar */
-const UYGUNSUZ = /image|audio|tts|transcribe|whisper|realtime|embed|vision-only|codex|-code|nano-banana|imagine|search|preview-tts|decision|custom_|router|route-llm|moderation|dall|sora|veo|grok/i;
+const UYGUNSUZ = /image|audio|tts|transcribe|whisper|realtime|embed|vision-only|codex|-code|nano-banana|imagine|search|preview-tts|decision|custom_|router|route-llm|moderation|guard|classif|dall|sora|veo|grok/i;
 
 /** Tercih kalıpları sırayla denenir; her kalıpta en yeni sürüm */
 function sec(liste: string[], kaliplar: RegExp[], haric: (m: string) => boolean = () => false): string | null {

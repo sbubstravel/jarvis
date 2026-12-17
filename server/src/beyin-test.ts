@@ -87,6 +87,14 @@ const t1 = await B.beyinTest({ saglayici: 'gemini', anahtar: 'x' }, sahte(cevap(
 t('test: 401 → anahtar geçersiz', !t1.ok && /Anahtar geçersiz/.test(t1.hata ?? ''), t1);
 const t2 = await B.beyinTest({ saglayici: 'gemini', anahtar: 'x' }, sahte(cevap(200, { data: gemini.map(id => ({ id })) }), cevap(200, { choices: [{ message: { content: 'Hazırım efendim.' } }] })));
 t('test: model listesi + sohbet → önerilen modeller', t2.ok && t2.secilen.chat === 'gemini-3.5-flash' && t2.secilen.stt === 'gemini-3.5-flash' && !t2.secilen.tts && t2.cevap === 'Hazırım efendim.', t2);
+const groqGuard = ['meta-llama/llama-guard-4-12b', 'meta-llama/llama-prompt-guard-2-86m', 'openai/gpt-oss-safeguard-20b', 'llama-3.3-70b-versatile', 'whisper-large-v3-turbo'];
+t('Groq: güvenlik/sınıflandırma modeli sohbete seçilmez', P.modelSec(s('groq'), 'chat', groqGuard) === 'llama-3.3-70b-versatile', P.modelSec(s('groq'), 'chat', groqGuard));
+t('Groq: yalnız sınıflandırma modeli varsa varsayılana düşer', P.modelSec(s('groq'), 'chat', groqGuard.slice(0, 3)) === 'llama-3.3-70b-versatile', P.modelSec(s('groq'), 'chat', groqGuard.slice(0, 3)));
+const akis = 'data: {"choices":[{"delta":{"content":"Hazırım "}}]}\n\ndata: {"choices":[{"delta":{"content":"efendim."}}]}\n\ndata: [DONE]\n\n';
+const t8 = await B.beyinTest({ saglayici: 'groq', anahtar: 'x' }, sahte(cevap(200, { data: [] }), cevap(200, akis)));
+t('test: akışlı cevap okunur', t8.ok && t8.cevap === 'Hazırım efendim.', t8);
+const t9 = await B.beyinTest({ saglayici: 'groq', anahtar: 'x', modeller: { chat: 'meta-llama/llama-guard-4-12b' } }, sahte(cevap(200, { data: [] }), cevap(400, '{"error":{"message":"text classification models do not support streaming","type":"invalid_request_error"}}')));
+t('test: akış desteklemeyen model testte yakalanır', !t9.ok, t9);
 const t3 = await B.beyinTest({ saglayici: 'groq', anahtar: 'x' }, sahte(cevap(200, { data: [] }), cevap(429, 'rate')));
 const t7 = await B.beyinTest({ saglayici: 'gemini', anahtar: 'x' }, sahte(cevap(400, '[{"error":{"code":400,"message":"API key not valid. Please pass a valid API key.","status":"INVALID_ARGUMENT"}}]'), cevap(200, {})));
 t('test: Gemini 400 "API key not valid" → anahtar geçersiz', !t7.ok && /Anahtar geçersiz/.test(t7.hata ?? ''), t7);

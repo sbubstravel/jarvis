@@ -54,6 +54,20 @@ export interface TestSonucu {
   cevap?: string;
 }
 
+/** Akışlı (SSE "data: {...}") ya da düz JSON sohbet cevabından metin */
+function akisMetni(govde: string): string {
+  if (!/^\s*data:/m.test(govde)) {
+    try { const j = JSON.parse(govde); return String(j?.choices?.[0]?.message?.content ?? ''); } catch { return ''; }
+  }
+  let metin = '';
+  for (const satir of govde.split('\n')) {
+    const v = satir.replace(/^data:\s*/, '').trim();
+    if (!satir.startsWith('data:') || !v || v === '[DONE]') continue;
+    try { metin += JSON.parse(v)?.choices?.[0]?.delta?.content ?? ''; } catch { /* yarım satır */ }
+  }
+  return metin;
+}
+
 /** Bağlantı testi: model listesi + tek cümlelik gerçek bir sohbet isteği (anahtarın gerçekten çalıştığını gösterir). */
 export async function beyinTest(cfg: BeyinAyari, f: typeof fetch = fetch): Promise<TestSonucu> {
   const s = saglayici(cfg.saglayici);
@@ -83,11 +97,11 @@ export async function beyinTest(cfg: BeyinAyari, f: typeof fetch = fetch): Promi
   const t0 = Date.now();
   const cr = await f(`${adres}/chat/completions`, {
     method: 'POST', headers: h, signal: AbortSignal.timeout(25_000),
-    body: JSON.stringify({ model: secilen.chat, messages: [{ role: 'user', content: 'Yalnızca "Hazırım efendim." yaz.' }] }),
+    // Jarvis sohbeti akışlı (stream) ister: test de öyle, yoksa akış desteklemeyen bir model testi geçip ilk soruda düşer
+    body: JSON.stringify({ model: secilen.chat, stream: true, messages: [{ role: 'user', content: 'Yalnızca "Hazırım efendim." yaz.' }] }),
   }).catch(() => null);
   if (!cr?.ok) return { ok: false, hata: hataCumlesi(cr?.status ?? null, cr ? await cr.text().catch(() => '') : '', secilen.chat), modeller: liste, secilen };
-  const j = await cr.json().catch(() => null);
-  const cevap = String(j?.choices?.[0]?.message?.content ?? '').trim().slice(0, 80);
+  const cevap = akisMetni(await cr.text().catch(() => '')).trim().slice(0, 80);
   return { ok: true, ms: Date.now() - t0, modeller: liste.slice(0, 400), secilen, cevap };
 }
 
